@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadres BMAD et HVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Tableau de bord gris mat, un seul thème. Trois questions en tête (pourquoi, quoi, comment), puis un panneau par cadre.
+   Sarcelle = BMAD, lavande = HVE, or = ce que vous décidez, orange = réserves. */
+:root{
+  color-scheme:dark;
+  --fond:#1a1b1e; --panneau:#232428; --creux:#1d1e21; --relief:#2c2d32; --trait:#34363c;
+  --texte:#e7e5dd; --doux:#c9c8c1; --sourdine:#9093a0;
+  --or:#e6c65b; --sarcelle:#73bcc6; --lavande:#aaa7dc; --orange:#e2994a; --rouge:#e0564d; --vert:#6fc48a;
+  --titre:"Sora","Segoe UI",system-ui,sans-serif;
+  --corps:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--fond);color:var(--doux);font-family:var(--corps);font-size:15px;line-height:1.55}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+h1,h2,h3,h4{font-family:var(--titre);color:var(--texte);text-wrap:balance;line-height:1.2}
+ul,ol{padding-left:18px;display:flex;flex-direction:column;gap:5px}
+a{color:var(--sarcelle)}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+code{font-family:var(--mono);font-size:.86em;background:var(--creux);border:1px solid var(--trait);border-radius:4px;padding:0 5px;color:var(--texte);overflow-wrap:anywhere}
+pre{margin:0;background:var(--creux);border:1px solid var(--trait);border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#d6d4cb;overflow-x:auto}
+
+.page{max-width:1240px;margin:0 auto;padding:28px 20px 56px;display:flex;flex-direction:column;gap:16px}
+.entete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.entete h1{font-size:clamp(24px,3vw,32px);font-weight:700;letter-spacing:-.01em;max-width:24ch}
+.entete h1 span{color:var(--or)}
+.entete p{color:var(--sourdine);max-width:66ch;margin-top:8px}
+.date{font-family:var(--mono);font-size:12px;color:var(--sourdine);border:1px solid var(--trait);border-radius:6px;padding:5px 10px;white-space:nowrap}
+
+.panneau{background:var(--panneau);border:1px solid var(--trait);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.etiquette{font-family:var(--titre);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--sourdine)}
+.grille{display:grid;gap:12px}
+.grille>*{min-width:0}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.case{background:var(--creux);border:1px solid var(--trait);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:7px;font-size:14px;min-width:0}
+.case.haut{border-top:3px solid var(--c,var(--or))}
+.case h4{font-size:15px;font-weight:600}
+.k{font-family:var(--mono);font-size:12px;color:var(--sourdine)}
+.cle{border-left:3px solid var(--or);padding:3px 0 3px 12px;color:var(--texte);font-size:15.5px;max-width:82ch}
+.petit{font-size:13.5px;color:var(--sourdine)}
+.verif{font-size:13px;color:var(--orange);display:flex;gap:8px;align-items:baseline}
+.verif::before{content:"à vérifier";font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--orange);border-radius:999px;padding:0 7px;flex:none}
+.puces{display:flex;flex-wrap:wrap;gap:6px}
+.puce{font-size:12.5px;padding:2px 10px;border-radius:999px;background:var(--relief);border:1px solid var(--trait);color:var(--texte)}
+
+/* Tuiles d'entrée */
+.tuile{text-decoration:none;border-top:3px solid var(--c);gap:6px}
+.tuile:hover{background:#292a2f}
+.tuile h2{font-size:18px;font-weight:600;color:var(--c)}
+.tuile p{color:var(--doux);font-size:14px}
+
+/* Titres de section */
+.section{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:baseline;border-bottom:1px solid var(--trait);padding:22px 0 12px;scroll-margin-top:8px}
+.section .num{font-family:var(--titre);font-weight:700;font-size:32px;color:var(--or);line-height:1;grid-row:span 2}
+.section h2{font-size:clamp(19px,2.3vw,24px);font-weight:600}
+.section p{color:var(--sourdine);font-size:14px;max-width:84ch}
+
+/* Deux trajectoires */
+.voie{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pas{background:var(--relief);border:1px solid var(--trait);border-radius:6px;padding:7px 11px;font-size:13.5px;color:var(--texte);display:flex;flex-direction:column}
+.pas small{color:var(--sourdine);font-size:12px}
+.pas.fichier{border-color:var(--c,var(--or));box-shadow:inset 0 -2px 0 var(--c,var(--or))}
+.pas.vous{border-style:dashed;border-color:var(--or);color:var(--or)}
+.pas.mal{border-color:var(--rouge);color:var(--rouge)}
+.vers{color:var(--sourdine);font-family:var(--mono)}
+
+/* Fenêtre de contexte */
+.jauges{display:flex;flex-direction:column;gap:10px}
+.jauge{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;align-items:center;font-size:13px}
+.barre{display:flex;height:22px;border-radius:5px;overflow:hidden;border:1px solid var(--trait);background:var(--creux)}
+.barre i{display:block;height:100%}
+.barre .consignes{background:var(--or)}
+.barre .outils{background:repeating-linear-gradient(135deg,#4a4c54 0 6px,#3d3f46 6px 12px)}
+.legendes{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--sourdine)}
+.legendes span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c);vertical-align:-1px}
+
+/* Fiches cadres */
+.fiche{border-left:3px solid var(--c)}
+.fiche .tete{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.fiche h3{font-size:22px;font-weight:700;color:var(--c)}
+.fiche h3 small{font-family:var(--corps);font-weight:400;font-size:14px;color:var(--sourdine);margin-left:8px}
+.fiche h4{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--c)}
+.role{display:flex;flex-direction:column;gap:2px;background:var(--creux);border:1px solid var(--trait);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.role b{font-family:var(--titre);font-weight:600;color:var(--texte);font-size:14px}
+.role span{color:var(--sourdine)}
+.boucle{font-family:var(--mono);font-size:12px;color:var(--sourdine);border:1px dashed var(--trait);border-radius:6px;padding:6px 10px}
+
+/* Spectre */
+.spectre-barre{height:10px;border-radius:999px;background:linear-gradient(90deg,var(--vert),var(--or) 50%,var(--orange))}
+.spectre{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.spectre div{border-top:2px solid var(--trait);padding-top:8px;font-size:13px;color:var(--sourdine)}
+.spectre b{display:block;font-family:var(--titre);font-weight:600;font-size:14px;color:var(--texte)}
+.bornes{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--sourdine)}
+
+/* Autres cadres */
+.poids{display:inline-flex;gap:3px;align-items:center}
+.poids i{width:14px;height:6px;border-radius:2px;background:var(--trait)}
+.poids i.on{background:var(--or)}
+.autre .ligne{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.autre .qui{font-size:12.5px;color:var(--sourdine)}
+
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--trait);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--titre);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--sourdine);font-weight:600}
+td:first-child{color:var(--texte);font-weight:500}
+th.b,td.b{color:var(--sarcelle)} th.h,td.h{color:var(--lavande)}
+td.b,td.h{color:var(--doux)}
+.defile{overflow-x:auto}
+.defile table{min-width:620px}
+
+.etape{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.etape .n{font-family:var(--titre);font-weight:700;font-size:20px;color:var(--or);grid-row:span 2;line-height:1.1}
+.etape b{font-family:var(--titre);font-weight:600;color:var(--texte)}
+.reserve{border-left:3px solid var(--orange)}
+.reserve h4{font-size:15px}
+footer{border-top:1px solid var(--trait);padding-top:18px;margin-top:20px;font-size:13px;color:var(--sourdine);display:flex;flex-direction:column;gap:6px}
+footer ul{gap:3px}
+
+.bmad{--c:var(--sarcelle)} .hve{--c:var(--lavande)} .or{--c:var(--or)} .org{--c:var(--orange)} .vert{--c:var(--vert)}
+
+@media (max-width:980px){
+  .c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .c3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .spectre{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .page{padding:20px 14px 44px}
+  .panneau{padding:14px}
+  .c2,.c3,.c4{grid-template-columns:minmax(0,1fr)}
+  .spectre{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jauge{grid-template-columns:minmax(0,1fr);gap:4px}
+  .section .num{font-size:26px}
+  pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+  .voie{flex-direction:column;align-items:stretch}
+  .vers{display:none}
+  .defile table{min-width:0}
+  table.resp tr.head{display:none}
+  table.resp tr{display:block;padding:10px 0;border-bottom:1px solid var(--trait)}
+  table.resp tr:last-child{border-bottom:0}
+  table.resp td{display:block;border:0;padding:3px 0}
+  table.resp td::before{content:attr(data-label);display:block;font-family:var(--titre);font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--sourdine)}
+  table.resp td:first-child{font-family:var(--titre);font-size:15.5px}
+  table.resp td:first-child::before{content:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="entete">
+    <div>
+      <h1>Cadres de développement agentique : <span>BMAD, HVE et les autres</span></h1>
+      <p>Ce que font ces cadres, pourquoi ils existent, comment les utiliser avec Copilot, et lesquels regarder en plus.</p>
+    </div>
+    <span class="date">état au 4 déc. 2026</span>
+  </header>
+
+  <nav class="grille c3" aria-label="Les trois questions">
+    <a class="panneau tuile or" href="#pourquoi"><span class="etiquette">Pourquoi</span><h2>L'agent code vite, mais dérive</h2><p>Un cadre remplace la conversation par des fichiers relus et des étapes validées.</p></a>
+    <a class="panneau tuile bmad" href="#quoi"><span class="etiquette">Ce qu'ils font</span><h2>Rôles, étapes, traces, validations</h2><p>Les mêmes briques Copilot que vous connaissez, livrées déjà assemblées.</p></a>
+    <a class="panneau tuile hve" href="#comment"><span class="etiquette">Comment</span><h2>Un essai borné avant d'adopter</h2><p>Une vraie fonctionnalité, une version figée, un bilan en crédits.</p></a>
+  </nav>
+
+  <!-- 1 -->
+  <div class="section" id="pourquoi"><span class="num">1</span><h2>Pourquoi un cadre</h2><p>Le problème n'est pas que l'agent code mal. C'est qu'il code à partir de ce qui reste dans la conversation.</p></div>
+
+  <div class="grille c2">
+    <div class="panneau">
+      <span class="etiquette">Deux trajectoires pour la même demande</span>
+      <div class="case haut org">
+        <h4>Sans cadre</h4>
+        <div class="voie">
+          <span class="pas">Un prompt</span><span class="vers">→</span>
+          <span class="pas">Du code</span><span class="vers">→</span>
+          <span class="pas">Des corrections en chat</span><span class="vers">→</span>
+          <span class="pas mal">Dérive</span>
+        </div>
+        <p class="petit">La décision vit dans l'historique du chat. Une nouvelle session repart de zéro, et personne ne peut relire pourquoi le code est ainsi.</p>
+      </div>
+      <div class="case haut vert">
+        <h4>Avec un cadre</h4>
+        <div class="voie">
+          <span class="pas fichier">Spécification<small>fichier</small></span><span class="vers">→</span>
+          <span class="pas vous">Vous validez</span><span class="vers">→</span>
+          <span class="pas fichier">Plan et tâches<small>fichier</small></span><span class="vers">→</span>
+          <span class="pas vous">Vous validez</span><span class="vers">→</span>
+          <span class="pas">Code</span><span class="vers">→</span>
+          <span class="pas fichier">Revue<small>fichier</small></span>
+        </div>
+        <p class="petit">Chaque étape écrit un fichier. La session suivante lit les fichiers, pas la conversation.</p>
+      </div>
+    </div>
+
+    <div class="panneau">
+      <span class="etiquette">Ce qui se passe dans la fenêtre de contexte</span>
+      <div class="jauges">
+        <div class="jauge"><span>Début de session</span><div class="barre"><i class="consignes" style="width:38%"></i><i class="outils" style="width:12%"></i></div></div>
+        <div class="jauge"><span>Après une heure</span><div class="barre"><i class="consignes" style="width:14%"></i><i class="outils" style="width:56%"></i></div></div>
+        <div class="jauge"><span>Fin de session</span><div class="barre"><i class="consignes" style="width:6%"></i><i class="outils" style="width:90%"></i></div></div>
+      </div>
+      <div class="legendes"><span style="--c:var(--or)">Vos consignes et la demande</span><span style="--c:#4a4c54">Sorties d'outils, fichiers lus, essais</span></div>
+      <p>À mesure que la session accumule des sorties d'outils, vos consignes pèsent de moins en moins dans ce que le modèle lit. La qualité baisse avant même que la fenêtre soit pleine.</p>
+      <p class="cle">La réponse commune à tous ces cadres : l'historique du chat est jetable, les fichiers datés font foi.</p>
+      <p class="petit">Schéma de principe, pas une mesure. L'argument vient de la documentation de HVE et d'un article de la communauté Microsoft.</p>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="section" id="quoi"><span class="num">2</span><h2>Ce qu'ils font tous</h2><p>Quatre ingrédients, dosés différemment selon le cadre. Aucun n'ajoute de capacité à Copilot : ils emballent des skills, des custom agents, des instructions et parfois des hooks.</p></div>
+
+  <div class="grille c4">
+    <div class="case haut bmad"><span class="k">01</span><h4>Des rôles</h4><p>Des agents spécialisés : analyste, architecte, développeur, relecteur. Chacun a ses consignes et un périmètre.</p><div class="puces"><span class="puce">custom agents</span></div></div>
+    <div class="case haut hve"><span class="k">02</span><h4>Des étapes</h4><p>Un ordre imposé : comprendre, planifier, découper, coder, vérifier. On ne code pas avant d'avoir un plan.</p><div class="puces"><span class="puce">skills</span><span class="puce">commandes /</span></div></div>
+    <div class="case haut or"><span class="k">03</span><h4>Des traces</h4><p>Spec, plan, liste de tâches, journal des changements, revue : des fichiers dans le dépôt, relisibles et repris d'une session à l'autre.</p><div class="puces"><span class="puce">fichiers Markdown</span></div></div>
+    <div class="case haut vert"><span class="k">04</span><h4>Des validations</h4><p>Des portes où un humain, ou un second agent, approuve avant la suite. C'est là que vous gardez la main.</p><div class="puces"><span class="puce">revue</span><span class="puce">hooks</span></div></div>
+  </div>
+
+  <div class="panneau">
+    <span class="etiquette">Du plus léger au plus complet · positionnement indicatif</span>
+    <div class="spectre-barre" aria-hidden="true"></div>
+    <div class="bornes"><span>une spec par changement</span><span>tout le cycle de vie, plusieurs rôles</span></div>
+    <div class="spectre">
+      <div><b>OpenSpec</b>Un delta de spec par changement</div>
+      <div><b>Superpowers</b>Des skills et du TDD strict</div>
+      <div><b>Spec Kit</b>Spec, plan, tâches, code</div>
+      <div><b>GSD</b>Entretien puis exécution autonome</div>
+      <div><b style="color:var(--lavande)">HVE Core</b>Recherche, plan, code, revue</div>
+      <div><b style="color:var(--sarcelle)">BMAD</b>Une équipe agile simulée</div>
+    </div>
+    <p class="petit">Classement fait à la lecture des documentations, sans essai comparatif. Plus un cadre est complet, plus il consomme de contexte, donc de crédits.</p>
+  </div>
+
+  <!-- 3 -->
+  <div class="section" id="bmad"><span class="num">3</span><h2>BMAD Method</h2><p>Un cadre agile open source, indépendant de l'outil, qui fait jouer à l'agent les rôles d'une équipe produit.</p></div>
+
+  <div class="panneau fiche bmad">
+    <div class="tete"><h3>BMAD<small>« Breakthrough Method for Agile AI-Driven Development », libre et gratuit</small></h3><span class="puces"><span class="puce">v7 courante</span><span class="puce">v6.12 figée</span><span class="puce">licence MIT</span></span></div>
+    <div class="grille c2">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><h4>Ce qu'il fait</h4><p style="margin-top:4px">Il transforme une idée ou une demande de changement en logiciel, en passant par des documents intermédiaires : brief, spécification, UX, architecture, puis un arbre de tickets qui porte la spec à chaque niveau.</p></div>
+        <div><h4>Deux chemins selon la taille</h4>
+          <div class="case" style="margin-top:6px"><b style="color:var(--texte)">Voie rapide</b><div class="voie"><span class="pas">Petit changement</span><span class="vers">→</span><span class="pas fichier">Construire et vérifier<small>bmad-build</small></span></div></div>
+          <div class="case" style="margin-top:8px"><b style="color:var(--texte)">Pleine profondeur</b><div class="voie"><span class="pas fichier">Clarifier</span><span class="vers">→</span><span class="pas fichier">Planifier et concevoir</span><span class="vers">→</span><span class="pas fichier">Découper</span><span class="vers">→</span><span class="pas fichier">Construire et vérifier</span></div></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><h4>L'équipe simulée</h4>
+          <div class="grille c2" style="margin-top:6px;gap:8px">
+            <div class="role"><b>bmad</b><span>Chef de cabinet : installation, aide, prochaine étape</span></div>
+            <div class="role"><b>Mary</b><span>Clarifie le besoin</span></div>
+            <div class="role"><b>John, Sally, Winston</b><span>Planifient et conçoivent</span></div>
+            <div class="role"><b>Sofia</b><span>Découpe le travail</span></div>
+            <div class="role"><b>Amelia</b><span>Construit et vérifie</span></div>
+            <div class="role"><b>Modules</b><span>Test Architect, Toolsmith, Founder, Creative, BMad Loop</span></div>
+          </div>
+        </div>
+        <div><h4>Installer</h4>
+<pre style="margin-top:6px"># prérequis : Node.js 22+, uv, Git, un outil qui gère les skills
+npx bmad-method              # installation guidée
+npx bmad-method update       # mise à jour</pre></div>
+      </div>
+    </div>
+    <div class="grille c2">
+      <div class="case haut vert"><h4>À choisir quand</h4><ul><li>Vous partez d'une idée floue et il faut la cadrer avant de coder</li><li>Le projet est gros : plusieurs écrans, une architecture à décider</li><li>L'équipe utilise plusieurs outils (Copilot, Claude Code, Cursor, Codex)</li></ul></div>
+      <div class="case haut org"><h4>Ce que ça coûte</h4><ul><li>Beaucoup de documents à relire : sans relecture, ils ne servent à rien</li><li>Jugé plus rigide que les cadres légers par le Technology Radar de Thoughtworks</li><li>Avec Copilot, l'installation passe par un plugin de la CLI</li></ul></div>
+    </div>
+    <p class="verif">La v7 a changé les noms des phases et des commandes par rapport à la v6 que décrivent la plupart des tutoriels. Relisez le README avant de montrer une commande.</p>
+  </div>
+
+  <!-- 4 -->
+  <div class="section" id="hve"><span class="num">4</span><h2>Hypervelocity Engineering</h2><p>La pratique de l'équipe Industry Solutions Engineering de Microsoft, publiée en open source sous le nom HVE Core. Conçue pour GitHub Copilot.</p></div>
+
+  <div class="panneau fiche hve">
+    <div class="tete"><h3>HVE Core<small>« L'IA porte les règles, l'humain garde le jugement »</small></h3><span class="puces"><span class="puce">Microsoft ISE</span><span class="puce">Copilot uniquement</span><span class="puce">licence MIT</span></span></div>
+    <div><h4>Le cœur : le cycle RPI</h4>
+      <div class="grille c4" style="margin-top:8px">
+        <div class="case haut hve"><span class="k">/rpi-research</span><h4>Research</h4><p>Rassemble les preuves dans le code et la doc. Ne tourne que s'il manque une information ; s'en passer est consigné.</p></div>
+        <div class="case haut hve"><span class="k">/rpi-plan</span><h4>Plan</h4><p>Relie chaque critère à des fichiers, des contrôles et des portes humaines. Un second agent critique le plan.</p></div>
+        <div class="case haut hve"><span class="k">/rpi-implement</span><h4>Implement</h4><p>Suit le plan approuvé et tient un journal des changements. Les tâches ont un identifiant stable, par exemple P02-T03.</p></div>
+        <div class="case haut hve"><span class="k">/rpi-review</span><h4>Review</h4><p>Compare le résultat au plan. Une revue peut se terminer et juger le travail inacceptable.</p></div>
+      </div>
+      <p class="boucle" style="margin-top:8px">Follow-up : chaque constat est renvoyé à la phase qui en est responsable. Tout est écrit dans <b style="color:var(--texte)">.copilot-tracking/</b>, que HVE exclut de Git par défaut.</p>
+    </div>
+    <div class="grille c2">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><h4>Autour du RPI</h4><ul style="margin-top:4px"><li>Des agents de cadrage : Product Manager Advisor, Agile Coach, coach de Design Thinking</li><li>Planification de projet : ADR, PRD, schémas d'architecture, plans de sécurité</li><li>Gestion de backlog sur Azure DevOps, GitHub et Jira</li><li>Des instructions de code appliquées automatiquement par type de fichier</li><li>Un cycle de vie en 9 étapes et des parcours pour 10 métiers de l'ingénierie</li></ul></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><h4>Installer : trois voies</h4>
+          <div class="grille" style="margin-top:6px;gap:8px">
+            <div class="role"><b>Extension VS Code</b><span>Canal stable, pour les postes de travail</span></div>
+            <div class="role"><b>Plugin Copilot CLI</b><span>Tout le contenu, mais suit la branche main : pas de version figée</span></div>
+            <div class="role"><b>Copie dans le dépôt</b><span>Version épinglée, adaptée à la CI et au cloud agent</span></div>
+          </div>
+        </div>
+<pre>copilot plugin marketplace add microsoft/hve-core
+copilot plugin install hve-core@hve-core</pre>
+      </div>
+    </div>
+    <div class="grille c2">
+      <div class="case haut vert"><h4>À choisir quand</h4><ul><li>L'équipe est déjà sur Copilot, VS Code et Azure : c'est le cas d'OGF</li><li>Le code existe déjà et il faut d'abord le comprendre</li><li>Vous voulez des traces relisibles pour chaque changement</li></ul></div>
+      <div class="case haut org"><h4>Ce que ça coûte</h4><ul><li>Une soixantaine d'agents et 85 skills : des définitions longues, qui consomment du contexte et des crédits à chaque requête</li><li>Aucune mesure publiée ne prouve encore que la méthode améliore les résultats</li><li>Évolue vite : les anciennes commandes <code>/rpi</code> et les prompt files ont été retirés</li><li>Consultatif : aucun relecteur du kit ne vaut validation</li></ul></div>
+    </div>
+    <p class="verif">Les noms de commandes ont changé plusieurs fois en 2026. Ceux affichés ici viennent d'un support de formation Microsoft et de la documentation du projet.</p>
+  </div>
+
+  <!-- 5 -->
+  <div class="section" id="face"><span class="num">5</span><h2>BMAD face à HVE</h2><p>Ils ne répondent pas à la même question. BMAD part du produit, HVE part du code.</p></div>
+
+  <div class="panneau">
+    <div class="defile">
+      <table>
+        <tr><th></th><th class="b">BMAD</th><th class="h">HVE Core</th></tr>
+        <tr><td>Question de départ</td><td class="b">Que faut-il construire ?</td><td class="h">Que sait-on avant de toucher au code ?</td></tr>
+        <tr><td>Idée centrale</td><td class="b">Une équipe agile jouée par des agents</td><td class="h">Séparer la recherche, le plan et l'exécution</td></tr>
+        <tr><td>Origine</td><td class="b">Communauté open source</td><td class="h">Microsoft, équipe ISE</td></tr>
+        <tr><td>Outils</td><td class="b">Copilot, Claude Code, Codex, Cursor et d'autres</td><td class="h">GitHub Copilot uniquement</td></tr>
+        <tr><td>Ce qui est écrit</td><td class="b">Brief, spec, UX, architecture, arbre de tickets</td><td class="h">Recherche, plan, journal des changements, revue</td></tr>
+        <tr><td>Petit changement</td><td class="b">Voie rapide</td><td class="h">La recherche est sautée, et c'est consigné</td></tr>
+        <tr><td>Terrain favorable</td><td class="b">Nouveau produit, cadrage à faire</td><td class="h">Code existant, équipe Microsoft</td></tr>
+      </table>
+    </div>
+    <p class="cle">Votre kit d'équipe xt (<code>/xt-spec</code>, <code>/xt-feature</code>, <code>/xt-review</code>, <code>/xt-ship</code>) est de la même famille : des rôles, des étapes, des traces et des validations, taillés pour une seule équipe.</p>
+  </div>
+
+  <!-- 6 -->
+  <div class="section" id="autres"><span class="num">6</span><h2>Les autres cadres</h2><p>Le terme qui les regroupe est « spec-driven development ». La jauge indique le poids du processus, d'après les documentations.</p></div>
+
+  <div class="grille c3">
+    <div class="case autre"><div class="ligne"><h4>Spec Kit</h4><span class="poids" aria-label="poids moyen"><i class="on"></i><i class="on"></i><i></i></span></div><span class="qui">GitHub · libre</span><p>Le plus connu. Une « constitution » du projet, puis <code>/speckit.specify</code>, <code>plan</code>, <code>tasks</code>, <code>implement</code>. S'initialise pour Copilot.</p><div class="puces"><span class="puce">nouveau projet</span><span class="puce">tout agent</span></div></div>
+    <div class="case autre"><div class="ligne"><h4>OpenSpec</h4><span class="poids" aria-label="poids léger"><i class="on"></i><i></i><i></i></span></div><span class="qui">Fission AI · libre</span><p>Une proposition par changement, archivée une fois livrée. Passé en « Trial » au Radar Thoughtworks de novembre 2026.</p><div class="puces"><span class="puce">code existant</span><span class="puce">tout agent</span></div></div>
+    <div class="case autre"><div class="ligne"><h4>Kiro</h4><span class="poids" aria-label="poids moyen"><i class="on"></i><i class="on"></i><i></i></span></div><span class="qui">AWS · propriétaire</span><p>Un IDE dérivé de VS Code où la spec est intégrée à l'éditeur, avec des exigences rédigées au format EARS et des hooks.</p><div class="puces"><span class="puce">écosystème AWS</span><span class="puce">remplace l'IDE</span></div></div>
+    <div class="case autre"><div class="ligne"><h4>Superpowers</h4><span class="poids" aria-label="poids léger"><i class="on"></i><i></i><i></i></span></div><span class="qui">Communauté · libre</span><p>Une bibliothèque de skills qui impose une discipline : brainstorming, plan, puis test écrit avant le code.</p><div class="puces"><span class="puce">TDD strict</span><span class="puce">Claude Code d'abord</span></div></div>
+    <div class="case autre"><div class="ligne"><h4>GSD</h4><span class="poids" aria-label="poids moyen"><i class="on"></i><i class="on"></i><i></i></span></div><span class="qui">« Get Shit Done » · libre</span><p>Un entretien transforme une idée en spec, puis l'agent enchaîne les phases avec peu d'interruptions.</p><div class="puces"><span class="puce">développeur seul</span><span class="puce">autonomie</span></div></div>
+    <div class="case autre"><div class="ligne"><h4>Task Master AI</h4><span class="poids" aria-label="poids léger"><i class="on"></i><i></i><i></i></span></div><span class="qui">Communauté · libre</span><p>Part d'un document d'exigences et le découpe en tâches ordonnées avec leurs dépendances. Ne couvre pas la spec.</p><div class="puces"><span class="puce">découpage</span><span class="puce">Cursor d'abord</span></div></div>
+    <div class="case autre"><div class="ligne"><h4>Agent OS</h4><span class="poids" aria-label="poids moyen"><i class="on"></i><i class="on"></i><i></i></span></div><span class="qui">Builder Methods · libre</span><p>Formalise les standards de l'équipe et les injecte dans les agents, quel que soit l'outil.</p><div class="puces"><span class="puce">standards</span><span class="puce">tout agent</span></div></div>
+    <div class="case autre"><div class="ligne"><h4>Spec Kitty</h4><span class="poids" aria-label="poids moyen"><i class="on"></i><i class="on"></i><i></i></span></div><span class="qui">Dérivé de Spec Kit · libre</span><p>Spec Kit avec un worktree Git par fonctionnalité, pour faire avancer plusieurs agents en parallèle.</p><div class="puces"><span class="puce">travail parallèle</span></div></div>
+    <div class="case autre"><div class="ligne"><h4>Tessl</h4><span class="poids" aria-label="poids lourd"><i class="on"></i><i class="on"></i><i class="on"></i></span></div><span class="qui">Tessl · propriétaire</span><p>Pousse l'idée au bout : la spec est la source de vérité, le code est un produit dérivé qu'on régénère.</p><div class="puces"><span class="puce">spec comme source</span></div></div>
+  </div>
+  <p class="verif">Je connais ces neuf cadres par leurs documentations et par des comparatifs publiés en 2026, pas par des essais. Les descriptions de GSD, Agent OS, Task Master et Tessl sont les moins recoupées.</p>
+
+  <!-- 7 -->
+  <div class="section" id="comment"><span class="num">7</span><h2>Comment s'y prendre</h2><p>Choisir le cadre compte moins que tenir trois habitudes : écrire avant de coder, valider le plan, relire contre le plan.</p></div>
+
+  <div class="grille c2">
+    <div class="panneau">
+      <span class="etiquette">Lequel regarder en premier</span>
+      <div class="defile">
+        <table style="min-width:0">
+          <tr><th>Votre situation</th><th>Commencez par</th></tr>
+          <tr><td>Équipe Copilot, .NET et Azure, code existant</td><td>HVE Core, cycle RPI seul</td></tr>
+          <tr><td>Nouveau produit, besoin à cadrer</td><td>BMAD, ou Spec Kit pour plus léger</td></tr>
+          <tr><td>Petites évolutions fréquentes sur du code ancien</td><td>OpenSpec</td></tr>
+          <tr><td>Plusieurs outils d'IA dans l'équipe</td><td>Spec Kit, OpenSpec ou BMAD</td></tr>
+          <tr><td>Vous avez déjà vos règles et vos relecteurs</td><td>Votre propre kit, en empruntant des idées</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="panneau">
+      <span class="etiquette">Un essai en cinq étapes</span>
+      <div class="etape"><span class="n">1</span><b>Prenez une vraie fonctionnalité, de taille moyenne</b><span class="petit">Trop petite, le cadre paraît lourd. Trop grosse, vous ne finirez pas.</span></div>
+      <div class="etape"><span class="n">2</span><b>Figez la version</b><span class="petit">Une étiquette de version, jamais <code>main</code> ni <code>@latest</code>.</span></div>
+      <div class="etape"><span class="n">3</span><b>Lisez ce qui s'installe</b><span class="petit">Ce sont des instructions exécutées avec vos droits. À faire valider comme une dépendance.</span></div>
+      <div class="etape"><span class="n">4</span><b>Suivez le cycle sans raccourci, une fois</b><span class="petit">Relisez chaque fichier produit avant de valider l'étape suivante.</span></div>
+      <div class="etape"><span class="n">5</span><b>Faites le bilan</b><span class="petit">Crédits consommés, temps de relecture, reprises nécessaires. Puis gardez ce qui a servi.</span></div>
+    </div>
+  </div>
+
+  <div class="grille c3">
+    <div class="panneau reserve"><h4>Le contexte se paie</h4><p>Des dizaines d'agents et de skills chargés, ce sont des tokens à chaque requête. Avec la facturation en crédits, un cadre lourd se voit sur la facture.</p></div>
+    <div class="panneau reserve"><h4>Un document non relu ne vaut rien</h4><p>Un cadre produit beaucoup de texte plausible. Si personne ne lit la spec, vous avez seulement déplacé la dérive.</p></div>
+    <div class="panneau reserve"><h4>Un cadre ne remplace pas la CI</h4><p>Ces consignes guident le modèle sans garantie. Les tests, les analyseurs et les hooks restent les seuls contrôles sûrs.</p></div>
+  </div>
+
+  <footer>
+    <p>Sources consultées le 4 décembre 2026. Rien sur cette page n'a été essayé dans une session Copilot.</p>
+    <ul>
+      <li><a href="https://cdn.jsdelivr.net/gh/bmad-code-org/bmad-method@main/README.md">README de BMAD Method</a> (version 7)</li>
+      <li><a href="https://microsoft.github.io/hve-core/docs">Documentation de HVE Core</a> et <a href="https://microsoft.github.io/frontier-ghcp-ttt-rvas/sessions/session-m5-03-hve-core-challenge/slides/">support de formation Microsoft sur HVE</a></li>
+      <li><a href="https://pnp.github.io/blog/post/microsoft-hve-core-governed-agentic-engineering/">Microsoft HVE Core in practice</a>, blog de la communauté Microsoft 365, 6 novembre 2026</li>
+      <li><a href="https://github.github.com/spec-kit/reference/agentic-sdd.html">Référence de GitHub Spec Kit</a></li>
+      <li><a href="https://www.thoughtworks.com/radar/tools/openspec">Technology Radar de Thoughtworks, fiche OpenSpec</a>, novembre 2026</li>
+      <li><a href="https://jbryancondor.github.io/learnings/sdd-research/">Comparatif de 18 outils de spec-driven development</a>, mars 2026</li>
+    </ul>
+  </footer>
+</div>
+<script>
+(function(){
+  document.querySelectorAll("table").forEach(function(t){
+    var h=[].map.call(t.querySelectorAll("th"),function(x){return x.textContent;});
+    if(!h.length) return;
+    t.classList.add("resp");
+    [].forEach.call(t.querySelectorAll("tr"),function(r){
+      if(r.querySelector("th")){r.classList.add("head");return;}
+      [].forEach.call(r.children,function(c,i){c.setAttribute("data-label",h[i]||"");});
+    });
+  });
+})();
+</script>
+</body>
+</html>

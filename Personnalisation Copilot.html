@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personnalisation Copilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Tableau de bord gris mat, un seul thème : résumé en tuiles, puis un panneau par mécanisme (texte à gauche, fichier à droite). */
+:root{
+  color-scheme: dark;
+  --fond:#1a1b1e;
+  --panneau:#232428;
+  --creux:#1d1e21;
+  --trait:#34363c;
+  --texte:#e7e5dd;
+  --sourdine:#9093a0;
+  --or:#e6c65b;
+  --sarcelle:#73bcc6;
+  --lavande:#aaa7dc;
+  --orange:#e2994a;
+  --rouge:#e0564d;
+  --vert:#6fc48a;
+  --titre:"Sora","Segoe UI",system-ui,sans-serif;
+  --corps:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fond);color:var(--texte);font-family:var(--corps);font-size:15px;line-height:1.55}
+.page{max-width:1240px;margin:0 auto;padding:28px 20px 56px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--titre);margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+
+.entete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.entete h1{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.entete h1 span{color:var(--or)}
+.entete p{color:var(--sourdine);max-width:62ch}
+.date{font-family:var(--mono);font-size:12px;color:var(--sourdine);border:1px solid var(--trait);border-radius:6px;padding:5px 10px;white-space:nowrap}
+
+.panneau{background:var(--panneau);border:1px solid var(--trait);border-radius:10px}
+.etiquette{font-family:var(--titre);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--sourdine)}
+
+/* Tuiles */
+.tuiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tuile{display:flex;flex-direction:column;gap:8px;padding:16px 16px 14px;text-decoration:none;border-top:3px solid var(--c);transition:background .15s}
+.tuile:hover{background:#292a2f}
+.tuile h2{font-size:18px;font-weight:600;color:var(--c)}
+.tuile .qui{font-size:13px;color:var(--sourdine)}
+.tuile .qui b{color:var(--texte);font-weight:500}
+.tuile code{font-family:var(--mono);font-size:11.5px;color:var(--sourdine);overflow-wrap:anywhere}
+.pastille{align-self:flex-start;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 10px;border:1px solid currentColor}
+.pastille.guide{color:var(--sourdine)}
+.pastille.garanti{color:var(--or);background:rgba(230,198,91,.1)}
+
+/* Rangée du milieu */
+.duo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+.bloc{padding:18px;display:flex;flex-direction:column;gap:14px}
+
+/* Escalier */
+.escalier{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end;height:190px;border-bottom:1px solid var(--trait);padding:0 4px}
+.marche{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;border-radius:5px 5px 0 0;height:var(--h);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 55%,transparent),color-mix(in srgb,var(--c) 14%,transparent))}
+.marche b{font-family:var(--titre);font-size:12px;color:#1a1b1e;background:var(--c);border-radius:4px;padding:1px 7px;margin-top:-10px}
+.legende{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:0 4px}
+.legende div{text-align:center;font-size:12.5px;line-height:1.3}
+.legende strong{display:block;font-family:var(--titre);font-weight:600;font-size:13px}
+.legende span{color:var(--sourdine)}
+
+/* Sélecteur */
+.choix{display:flex;flex-direction:column;gap:7px}
+.choix button{font:inherit;color:var(--texte);text-align:left;background:var(--creux);border:1px solid var(--trait);border-radius:7px;padding:9px 12px;cursor:pointer}
+.choix button:hover{border-color:var(--sourdine)}
+.choix button[aria-pressed="true"]{border-color:var(--c);box-shadow:inset 3px 0 0 var(--c)}
+.verdict{background:var(--creux);border:1px solid var(--trait);border-left:3px solid var(--c);border-radius:7px;padding:12px 14px}
+.verdict strong{font-family:var(--titre);color:var(--c);font-size:16px}
+.verdict p{color:var(--sourdine);font-size:13.5px;margin-top:2px}
+
+/* Fiches */
+.fiche{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;overflow:hidden;scroll-margin-top:16px}
+.fiche .gauche{padding:20px;display:flex;flex-direction:column;gap:14px;border-left:3px solid var(--c)}
+.fiche .droite{background:var(--creux);border-left:1px solid var(--trait);display:flex;flex-direction:column;min-width:0}
+.num{font-family:var(--titre);font-size:34px;font-weight:700;color:var(--c);line-height:1}
+.fiche h2{font-size:20px;font-weight:600}
+.fiche h2 small{display:block;font-family:var(--corps);font-weight:400;font-size:14px;color:var(--sourdine);margin-top:3px}
+.tete{display:flex;gap:14px;align-items:flex-start}
+.fiche h3{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--c);margin-bottom:4px}
+.fiche p{max-width:60ch}
+.usage{font-size:13.5px;color:var(--sourdine)}
+.usage code,.fiche p code{font-family:var(--mono);font-size:12.5px;color:var(--texte);background:var(--creux);border:1px solid var(--trait);border-radius:4px;padding:1px 5px}
+
+.barre{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--trait)}
+.barre code{font-family:var(--mono);font-size:12px;color:var(--sourdine);overflow-wrap:anywhere}
+.copier{font:inherit;font-size:12px;color:var(--texte);background:var(--panneau);border:1px solid var(--trait);border-radius:6px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.copier:hover{border-color:var(--or);color:var(--or)}
+pre{margin:0;padding:14px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#d6d4cb}
+pre + .barre{border-top:1px solid var(--trait)}
+.fm{color:var(--sourdine)}
+.cle{color:var(--c)}
+
+/* Matrice */
+.defile{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:13.5px}
+th,td{padding:9px 10px;text-align:center;border-bottom:1px solid var(--trait)}
+th{font-family:var(--titre);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sourdine)}
+th:first-child,td:first-child{text-align:left}
+td:first-child{font-family:var(--titre);font-weight:600;color:var(--c)}
+tr:last-child td{border-bottom:0}
+.e{display:inline-block;min-width:54px;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px}
+.e.oui{color:var(--vert);background:rgba(111,196,138,.12)}
+.e.prev{color:var(--orange);background:rgba(226,153,74,.13)}
+.e.non{color:var(--rouge);background:rgba(224,86,77,.12)}
+.note{font-size:12.5px;color:var(--sourdine)}
+
+.reserves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.reserve{padding:16px 18px;border-left:3px solid var(--orange)}
+.reserve h2{font-size:15px;font-weight:600;margin-bottom:4px}
+.reserve p{color:var(--sourdine);font-size:14px}
+
+.c-prompt{--c:var(--sarcelle)} .c-skill{--c:var(--lavande)} .c-agent{--c:var(--orange)} .c-hook{--c:var(--or)} .c-instr{--c:#7d808c}
+
+@media (max-width:900px){
+  .tuiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .duo,.fiche,.reserves{grid-template-columns:minmax(0,1fr)}
+  .fiche .droite{border-left:0;border-top:1px solid var(--trait)}
+}
+@media (max-width:460px){
+  .tuiles{grid-template-columns:minmax(0,1fr)}
+  .legende span{display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tuile{transition:none}}
+
+/* Petits écrans : tableau en fiches, code replié à la ligne, progression en liste */
+@media (max-width:640px){
+  .page{padding:20px 14px 44px;gap:14px}
+  .entete h1{font-size:22px}
+  .bloc,.fiche .gauche{padding:16px}
+  pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:12px}
+  .escalier{height:130px}
+  .legende{grid-template-columns:minmax(0,1fr);gap:6px;counter-reset:niveau;padding:0}
+  .legende div{text-align:left;display:flex;gap:8px;align-items:baseline;counter-increment:niveau}
+  .legende div::before{content:counter(niveau);font-family:var(--titre);font-size:11px;font-weight:600;color:var(--sourdine);border:1px solid var(--trait);border-radius:4px;padding:0 6px;flex:none}
+  .legende strong{display:inline}
+  .legende span{display:inline}
+  table.resp{min-width:0}
+  table.resp tr.head{display:none}
+  table.resp tr{display:block;padding:10px 0;border-bottom:1px solid var(--trait)}
+  table.resp tr:last-child{border-bottom:0}
+  table.resp td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0;text-align:left}
+  table.resp td::before{content:attr(data-label);color:var(--sourdine);font-size:13px}
+  table.resp td:first-child{font-size:16px;padding-bottom:6px}
+  table.resp td:first-child::before{content:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="entete">
+    <div>
+      <h1>Personnaliser <span>Copilot</span></h1>
+      <p>Prompt files, skills, custom agents et hooks. Le critère de choix : qui déclenche, et est-ce garanti ?</p>
+    </div>
+    <span class="date">docs GitHub et VS Code · 3 déc. 2026</span>
+  </header>
+
+  <nav class="tuiles" aria-label="Les quatre mécanismes">
+    <a class="panneau tuile c-prompt" href="#prompt">
+      <span class="etiquette">Tâche répétée</span>
+      <h2>Prompt file</h2>
+      <span class="qui">Déclenché par <b>le développeur</b>, avec <b>/nom</b></span>
+      <code>.github/prompts/*.prompt.md</code>
+      <span class="pastille guide">Guide le modèle</span>
+    </a>
+    <a class="panneau tuile c-skill" href="#skill">
+      <span class="etiquette">Procédure</span>
+      <h2>Skill</h2>
+      <span class="qui">Déclenché par <b>Copilot</b>, quand la tâche s'y prête</span>
+      <code>.github/skills/&lt;nom&gt;/SKILL.md</code>
+      <span class="pastille guide">Guide le modèle</span>
+    </a>
+    <a class="panneau tuile c-agent" href="#agent">
+      <span class="etiquette">Rôle</span>
+      <h2>Custom agent</h2>
+      <span class="qui">Déclenché par <b>le développeur</b>, en le sélectionnant</span>
+      <code>.github/agents/&lt;nom&gt;.agent.md</code>
+      <span class="pastille guide">Guide le modèle</span>
+    </a>
+    <a class="panneau tuile c-hook" href="#hook">
+      <span class="etiquette">Garde-fou</span>
+      <h2>Hook</h2>
+      <span class="qui">Déclenché par <b>un événement</b>, automatiquement</span>
+      <code>.github/hooks/*.json</code>
+      <span class="pastille garanti">Exécution garantie</span>
+    </a>
+  </nav>
+
+  <section class="duo">
+    <div class="panneau bloc">
+      <span class="etiquette">Dans quel ordre les adopter</span>
+      <div class="escalier" role="img" aria-label="Progression en cinq niveaux : instructions, prompt file, skill, custom agent, hook">
+        <div class="marche c-instr" style="--h:22%"><b>1</b></div>
+        <div class="marche c-prompt" style="--h:40%"><b>2</b></div>
+        <div class="marche c-skill" style="--h:58%"><b>3</b></div>
+        <div class="marche c-agent" style="--h:76%"><b>4</b></div>
+        <div class="marche c-hook" style="--h:94%"><b>5</b></div>
+      </div>
+      <div class="legende">
+        <div><strong>Instructions</strong><span>d'abord</span></div>
+        <div><strong>Prompt file</strong><span>quand on se répète</span></div>
+        <div><strong>Skill</strong><span>quand la procédure grossit</span></div>
+        <div><strong>Agent</strong><span>quand il faut un rôle</span></div>
+        <div><strong>Hook</strong><span>quand la règle n'est pas négociable</span></div>
+      </div>
+    </div>
+
+    <div class="panneau bloc">
+      <span class="etiquette">Lequel choisir</span>
+      <div class="choix" id="choix">
+        <button type="button" data-k="prompt" aria-pressed="true" class="c-prompt">Je retape le même prompt chaque semaine</button>
+        <button type="button" data-k="skill" aria-pressed="false" class="c-skill">La procédure a plusieurs étapes et un script</button>
+        <button type="button" data-k="agent" aria-pressed="false" class="c-agent">Il me faut un relecteur qui ne modifie rien</button>
+        <button type="button" data-k="hook" aria-pressed="false" class="c-hook">La règle ne doit jamais être contournée</button>
+      </div>
+      <div class="verdict c-prompt" id="verdict" aria-live="polite">
+        <strong>Prompt file</strong>
+        <p>La bonne formulation est figée et partagée dans Git.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1 -->
+  <article class="panneau fiche c-prompt" id="prompt">
+    <div class="gauche">
+      <div class="tete"><span class="num">1</span>
+        <h2>Prompt file<small>Arrêter de retaper le même prompt</small></h2></div>
+      <div><h3>Pourquoi</h3>
+        <p>Sans lui, chaque développeur formule la demande à sa façon et obtient un résultat différent. Le prompt file fige la bonne formulation et la partage dans Git.</p></div>
+      <div><h3>Exemple OGF</h3>
+        <p>Des tests générés depuis le code figent les bugs. Ce prompt impose de partir des règles métier.</p></div>
+      <p class="usage">Usage : <code>/tests-depuis-regles CalculateurDevis</code></p>
+    </div>
+    <div class="droite">
+      <div class="barre"><code>.github/prompts/tests-depuis-regles.prompt.md</code><button class="copier" type="button">Copier</button></div>
+<pre><span class="fm">---
+<span class="cle">description</span>: Génère des tests xUnit à partir des règles métier
+<span class="cle">agent</span>: agent
+---</span>
+Écris les tests de ${input:classe} à partir de docs/regles-metier.md,
+PAS à partir du code existant.
+- Un test par règle (R1, R2…), nommé Regle_Rx_&lt;comportement&gt;
+- Reprends l'exemple chiffré du document comme test de bout en bout
+- Si un test échoue, ne corrige pas le code : signale l'écart</pre>
+    </div>
+  </article>
+
+  <!-- 2 -->
+  <article class="panneau fiche c-skill" id="skill">
+    <div class="gauche">
+      <div class="tete"><span class="num">2</span>
+        <h2>Skill<small>Une procédure que Copilot charge tout seul</small></h2></div>
+      <div><h3>Pourquoi</h3>
+        <p>Tout mettre dans les instructions les fait lire à chaque requête et encombre le contexte. Un skill n'est chargé que lorsque la tâche correspond, et il peut embarquer des scripts et des modèles.</p></div>
+      <div><h3>Exemple OGF</h3>
+        <p>Quand il ajoute un champ, l'agent oublie régulièrement une couche entre l'API et le formulaire Vue.</p></div>
+      <p class="usage">La <code>description</code> décide du déclenchement. Rédigez-la comme « quand m'utiliser », pas comme un titre.</p>
+    </div>
+    <div class="droite">
+      <div class="barre"><code>.github/skills/ajout-champ-devis/SKILL.md</code><button class="copier" type="button">Copier</button></div>
+<pre><span class="fm">---
+<span class="cle">name</span>: ajout-champ-devis
+<span class="cle">description</span>: À utiliser pour ajouter ou modifier un champ sur un devis,
+  de l'API jusqu'au formulaire Vue.
+---</span>
+Un champ doit traverser, dans cet ordre :
+1. Requête + validation côté API (échec = Resultat en échec, jamais d'exception)
+2. Domaine, puis réponse
+3. Types TypeScript (src/web/types)
+4. Formulaire et page de détail
+5. Un test du cas accepté ET du cas refusé
+Termine en lançant scripts/verifier-champ.sh &lt;NomDuChamp&gt;.</pre>
+    </div>
+  </article>
+
+  <!-- 3 -->
+  <article class="panneau fiche c-agent" id="agent">
+    <div class="gauche">
+      <div class="tete"><span class="num">3</span>
+        <h2>Custom agent<small>Un rôle avec des droits limités</small></h2></div>
+      <div><h3>Pourquoi</h3>
+        <p>Un relecteur qui peut modifier le code finit par corriger au lieu de signaler. L'agent personnalisé réunit instructions, outils et modèle : vous pouvez lui retirer l'écriture.</p></div>
+      <div><h3>Exemple OGF</h3>
+        <p>Un relecteur RGPD pour les données des familles et des défunts, en lecture seule.</p></div>
+      <p class="usage">Les noms d'outils dans <code>tools</code> varient selon la surface : à vérifier dans VS Code.</p>
+    </div>
+    <div class="droite">
+      <div class="barre"><code>.github/agents/relecteur-rgpd.agent.md</code><button class="copier" type="button">Copier</button></div>
+<pre><span class="fm">---
+<span class="cle">description</span>: Relecteur RGPD en lecture seule
+<span class="cle">tools</span>: ['read', 'search']
+---</span>
+Tu relis un diff sans jamais modifier de fichier.
+Cherche : données personnelles dans les journaux ou les noms de fichiers (R12),
+export sans finalité ni minimisation (R13), endpoint sans authentification.
+Pour chaque constat : gravité, fichier, ligne, règle violée.
+Pose aussi la question que le code ne montre pas : cette fonctionnalité
+a-t-elle une finalité légitime ?</pre>
+    </div>
+  </article>
+
+  <!-- 4 -->
+  <article class="panneau fiche c-hook" id="hook">
+    <div class="gauche">
+      <div class="tete"><span class="num">4</span>
+        <h2>Hook<small>Ce qui ne doit pas dépendre du modèle</small></h2></div>
+      <div><h3>Pourquoi</h3>
+        <p>Les trois autres sont du texte que le modèle peut ignorer. Un hook exécute du code sur un événement et peut refuser l'exécution d'un outil. C'est la différence entre une consigne et un garde-fou.</p></div>
+      <div><h3>Exemple OGF</h3>
+        <p>Bloquer les commandes destructrices avant qu'elles ne s'exécutent.</p></div>
+      <p class="usage">Autre usage classique : un <code>postToolUse</code> qui lance <code>dotnet format</code> après chaque modification.</p>
+    </div>
+    <div class="droite">
+      <div class="barre"><code>.github/hooks/garde-fous.json</code><button class="copier" type="button">Copier</button></div>
+<pre>{
+  <span class="cle">"version"</span>: 1,
+  <span class="cle">"hooks"</span>: {
+    <span class="cle">"preToolUse"</span>: [
+      { "type": "command",
+        "bash": "./scripts/bloquer-commandes.sh",
+        "powershell": "./scripts/bloquer-commandes.ps1",
+        "cwd": ".github/hooks",
+        "timeoutSec": 10 }
+    ]
+  }
+}</pre>
+      <div class="barre"><code>.github/hooks/scripts/bloquer-commandes.sh</code><button class="copier" type="button">Copier</button></div>
+<pre>#!/bin/bash
+ENTREE=$(cat)
+if echo "$ENTREE" | jq -r '.toolArgs' | grep -qE 'git push.*--force|rm -rf'; then
+  echo '{"permissionDecision":"deny","permissionDecisionReason":"Commande destructrice interdite"}'
+fi</pre>
+    </div>
+  </article>
+
+  <section class="panneau bloc">
+    <span class="etiquette">Où ça fonctionne</span>
+    <div class="defile">
+      <table>
+        <thead><tr><th>Mécanisme</th><th>VS Code</th><th>Visual Studio</th><th>JetBrains</th><th>Eclipse</th><th>Xcode</th><th>GitHub.com</th><th>Copilot CLI</th></tr></thead>
+        <tbody>
+          <tr class="c-prompt"><td>Prompt files</td><td><span class="e oui">Oui</span></td><td><span class="e oui">Oui</span></td><td><span class="e prev">Preview</span></td><td><span class="e non">Non</span></td><td><span class="e prev">Preview</span></td><td><span class="e non">Non</span></td><td><span class="e oui">Oui</span></td></tr>
+          <tr class="c-skill"><td>Skills</td><td><span class="e oui">Oui</span></td><td><span class="e oui">Oui</span></td><td><span class="e prev">Preview</span></td><td><span class="e non">Non</span></td><td><span class="e non">Non</span></td><td><span class="e oui">Oui</span></td><td><span class="e oui">Oui</span></td></tr>
+          <tr class="c-agent"><td>Custom agents</td><td><span class="e oui">Oui</span></td><td><span class="e oui">Oui</span></td><td><span class="e prev">Preview</span></td><td><span class="e prev">Preview</span></td><td><span class="e prev">Preview</span></td><td><span class="e oui">Oui</span></td><td><span class="e oui">Oui</span></td></tr>
+          <tr class="c-hook"><td>Hooks</td><td><span class="e prev">Preview</span></td><td><span class="e non">Non</span></td><td><span class="e non">Non</span></td><td><span class="e non">Non</span></td><td><span class="e non">Non</span></td><td><span class="e oui">Oui</span></td><td><span class="e oui">Oui</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Source : <a href="https://docs.github.com/en/copilot/reference/customization-cheat-sheet">aide-mémoire de personnalisation de GitHub</a>, consulté le 3 décembre 2026. À revérifier avant chaque session.</p>
+  </section>
+
+  <section class="reserves">
+    <div class="panneau reserve">
+      <h2>Disponibilité inégale</h2>
+      <p>Les hooks sont en preview dans VS Code et absents de Visual Studio et de JetBrains. À vérifier sur les postes OGF avant de les montrer.</p>
+    </div>
+    <div class="panneau reserve">
+      <h2>Exemples non joués</h2>
+      <p>Aucun de ces fichiers n'a été testé dans une session Copilot. Les noms d'outils de l'agent et les champs du JSON reçu par le hook sont à valider lors du passage à blanc.</p>
+    </div>
+  </section>
+
+</div>
+<script>
+(function(){
+  var textes={
+    prompt:["Prompt file","La bonne formulation est figée et partagée dans Git."],
+    skill:["Skill","Copilot le charge seul quand la tâche correspond, scripts compris."],
+    agent:["Custom agent","Un rôle dédié, dont vous limitez les outils à la lecture."],
+    hook:["Hook","Du code exécuté à coup sûr, qui peut refuser une action."]
+  };
+  var boutons=document.querySelectorAll("#choix button"), verdict=document.getElementById("verdict");
+  boutons.forEach(function(b){
+    b.addEventListener("click",function(){
+      boutons.forEach(function(x){x.setAttribute("aria-pressed", x===b ? "true":"false");});
+      var k=b.dataset.k;
+      verdict.className="verdict c-"+k;
+      verdict.querySelector("strong").textContent=textes[k][0];
+      verdict.querySelector("p").textContent=textes[k][1];
+    });
+  });
+  document.querySelectorAll(".copier").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var pre=btn.closest(".barre").nextElementSibling;
+      var fin=function(t){btn.textContent=t;setTimeout(function(){btn.textContent="Copier";},1600);};
+      try{
+        navigator.clipboard.writeText(pre.textContent).then(function(){fin("Copié");},function(){fin("Sélectionnez le texte");});
+      }catch(e){fin("Sélectionnez le texte");}
+    });
+  });
+})();
+</script>
+<script>
+(function(){
+  document.querySelectorAll("table").forEach(function(t){
+    var h=[].map.call(t.querySelectorAll("th"),function(x){return x.textContent;});
+    if(!h.length) return;
+    t.classList.add("resp");
+    [].forEach.call(t.querySelectorAll("tr"),function(r){
+      if(r.querySelector("th")){r.classList.add("head");return;}
+      [].forEach.call(r.children,function(c,i){c.setAttribute("data-label",h[i]||"");});
+    });
+  });
+})();
+</script>
+</body>
+</html>
